@@ -1,0 +1,225 @@
+
+
+<!DOCTYPE html>
+
+<html lang="fr">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Résultats - Complexe Scolaire Le Fadil</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5fb;color:#172554}
+
+header{background:#123b78;color:white;text-align:center;padding:30px 15px}
+
+header h1{font-size:23px;margin:0 0 8px}
+
+header p{margin:0;color:#dbeafe}
+
+main{max-width:480px;margin:30px auto;padding:0 16px}
+
+.card{background:white;padding:24px;border-radius:16px;box-shadow:0 5px 20px #00000012}
+
+h2{text-align:center;margin-top:0;color:#123b78}
+
+label{display:block;font-weight:bold;margin:18px 0 8px}
+
+input,select{width:100%;padding:14px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px;background:white}
+
+button{width:100%;padding:15px;margin-top:20px;border:0;border-radius:9px;background:#1763c6;color:white;font-size:16px;font-weight:bold}
+
+button:disabled{opacity:.6}
+
+#message{margin-top:18px;text-align:center;font-weight:bold}
+
+.result{display:none;margin-top:20px;padding:18px;background:#eff6ff;border-radius:12px}
+
+.line{padding:9px 0;border-bottom:1px solid #dbeafe}
+
+.line strong{display:block;color:#475569;font-size:13px;margin-bottom:4px}
+
+.decision{font-size:22px;color:#123b78;font-weight:bold}
+
+footer{text-align:center;color:#64748b;font-size:12px;padding:25px}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<h1>COMPLEXE SCOLAIRE LE FADIL</h1>
+
+<p>PORTAIL DE CONSULTATION DES RÉSULTATS</p>
+
+</header>
+
+<main>
+
+<div class="card">
+
+<h2>Consulter mon résultat</h2>
+
+<label for="examen">Choisir l'examen</label>
+
+<select id="examen">
+
+<option value="CEP">CEP</option>
+
+<option value="BEPC">BEPC</option>
+
+<option value="BAC">BAC</option>
+
+</select>
+
+<label for="numero">Numéro de table</label>
+
+<input id="numero" type="text" placeholder="Exemple : 123456789">
+
+<button id="rechercher" onclick="chercher()">CONSULTER MON RÉSULTAT</button>
+
+<div id="message"></div>
+
+<div id="resultat" class="result">
+
+<div class="line"><strong>Nom</strong><span id="nom"></span></div>
+
+<div class="line"><strong>Prénom</strong><span id="prenom"></span></div>
+
+<div class="line"><strong>Numéro de table</strong><span id="table"></span></div>
+
+<div class="line"><strong>Établissement de provenance</strong><span id="etablissement"></span></div>
+
+<div class="line"><strong>Centre d'examen</strong><span id="centre"></span></div>
+
+<div class="line"><strong>Examen</strong><span id="type"></span></div>
+
+<div class="line" id="serie-ligne"><strong>Série</strong><span id="serie"></span></div>
+
+<div class="line"><strong>Décision</strong><span id="decision" class="decision"></span></div>
+
+<div class="line"><strong>Mention</strong><span id="mention"></span></div>
+
+</div>
+
+</div>
+
+</main>
+
+<footer>© 2026 - COMPLEXE SCOLAIRE LE FADIL</footer>
+
+<script>
+
+const SUPABASE_URL = "COLLER_ICI_URL_SUPABASE";
+
+const SUPABASE_ANON_KEY = "COLLER_ICI_CLE_PUBLIQUE";
+
+const client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+async function chercher(){
+
+ const numero = document.getElementById("numero").value.trim();
+
+ const examen = document.getElementById("examen").value;
+
+ const message = document.getElementById("message");
+
+ const bouton = document.getElementById("rechercher");
+
+ const resultat = document.getElementById("resultat");
+
+ resultat.style.display = "none";
+
+ if(!numero){
+
+  message.textContent = "Veuillez saisir votre numéro de table.";
+
+  return;
+
+ }
+
+ bouton.disabled = true;
+
+ bouton.textContent = "RECHERCHE EN COURS...";
+
+ message.textContent = "";
+
+ try{
+
+  const {data,error} = await client.rpc("consulter_resultat",{
+
+   p_numero_table: numero
+
+  });
+
+  if(error) throw error;
+
+  const eleve = Array.isArray(data) ? data[0] : data;
+
+  if(!eleve || eleve.examen.toUpperCase() !== examen){
+
+   message.textContent = "Aucun résultat trouvé pour ces informations.";
+
+   return;
+
+  }
+
+  document.getElementById("nom").textContent = eleve.nom || "-";
+
+  document.getElementById("prenom").textContent = eleve.prenom || "-";
+
+  document.getElementById("table").textContent = eleve.numero_table || "-";
+
+  document.getElementById("etablissement").textContent = eleve.etablissement_provenance || "-";
+
+  document.getElementById("centre").textContent = eleve.centre || "-";
+
+  document.getElementById("type").textContent = eleve.examen || "-";
+
+  document.getElementById("serie").textContent = eleve.serie || "-";
+
+  document.getElementById("decision").textContent = eleve.decision || "-";
+
+  document.getElementById("mention").textContent = eleve.mention || "-";
+
+  document.getElementById("serie-ligne").style.display =
+
+   examen === "BAC" ? "block" : "none";
+
+  resultat.style.display = "block";
+
+  message.textContent = "Résultat retrouvé.";
+
+ }catch(error){
+
+  console.error(error);
+
+  message.textContent = "Erreur de connexion. Vérifiez la configuration du site.";
+
+ }finally{
+
+  bouton.disabled = false;
+
+  bouton.textContent = "CONSULTER MON RÉSULTAT";
+
+ }
+
+}
+
+</script>
+
+</body>
+
+</html>
